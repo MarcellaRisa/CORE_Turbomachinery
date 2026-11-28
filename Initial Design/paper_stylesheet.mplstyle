@@ -1,0 +1,36 @@
+# plt.style.use('./paper_stylesheet.mplstyle')
+
+# Text using LaTeX
+text.usetex : True
+# font.serif : "Times New Roman" # can use instead of LaTeX
+font.family : "Times"
+font.size : 15
+
+# Simple looking legend
+legend.fancybox : False
+legend.edgecolor : '0.7'
+legend.framealpha : 1 # set to 0 when grid marks are turned off to hide legend frame
+
+# Grid
+grid.linestyle : "--"
+grid.alpha: 0.5
+grid.linewidth: 0.5
+axes.grid: False
+
+# Tick marks on inside of all spines
+ytick.direction: in
+ytick.major.pad: 5
+ytick.right: True
+xtick.direction: in
+xtick.major.pad: 5
+xtick.top: True
+
+# Set figure saving to not crop the labels
+savefig.bbox: "tight"
+savefig.dpi: 300
+
+# axes.formatter.useoffset: False
+
+# Spines on bottom left only
+# axes.spines.right: False
+# axes.spines.top: False
