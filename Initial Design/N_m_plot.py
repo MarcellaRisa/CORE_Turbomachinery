@@ -52,7 +52,7 @@ max_N = np.sqrt(dh_c*4/(D_c**2*lambda_c_min))*30/np.pi
 min_N = np.sqrt(dh_c*4/(D_c**2*lambda_c_max))*30/np.pi
 max_m = phi1_t_max*rho_t0*D_c**3*max_N/2*np.pi/30
 min_m = phi1_t_min*rho_t0*D_c**3*min_N/2*np.pi/30
-num_pts = 400
+num_pts = 100
 m = np.linspace(min_m, max_m, num_pts)  # mass flow, kg/s
 N = np.linspace(min_N, max_N, num_pts)  # shaft speed, RPM
 m, N = np.meshgrid(m, N)
@@ -67,9 +67,24 @@ lambda_c = dh_c/u2_c**2  # compressor work coefficient
 Mu2_c = u2_c / a_t0  # compressor tip speed mach
 phi_t1_c  = m/rho_t0/D_c**2/u2_c
 # inlet sizing
-# compute grid with given Mw1_c and then interpolate to given RPM
+# compute grid with guesses for Mw1_c and Mu2_c
+# then calculate phi_t1 and re-interpolate back to the original
+# grid
 Mw1_c = np.linspace(0.2, 2.5, num_pts)  # inducer tip relative mach
-_, Mw1_c = np.meshgrid(m[0], Mw1_c)
+Mu2_c_pred = np.linspace(np.min(Mu2_c), np.max(Mu2_c), num_pts)
+Mu2_c_pred, Mw1_c = np.meshgrid(Mu2_c_pred, Mw1_c)
+temp = Mw1_c/Mu2_c_pred/np.sqrt(calc_TR(Mw1_c*np.cos(beta_i_c)))
+phi_t1_c_pred = (
+    temp*np.cos(beta_i_c)*np.pi/4*
+    (temp**2*np.sin(-beta_i_c)**2 - (D_hub_c/D_c)**2)/
+    calc_TR(Mw1_c*np.cos(beta_i_c))**(1/(k-1))
+)
+interped_data = griddata(
+    np.c_[np.ravel(Mu2_c_pred), np.ravel(phi_t1_c_pred)],
+    np.c_[np.ravel(Mw1_c)],
+    (Mu2_c,phi_t1_c), method="linear",rescale=True
+    )
+Mw1_c = interped_data[...,0]
 Mc1_c = Mw1_c * np.cos(beta_i_c)  # inducer axial mach
 Mu1_c = -Mw1_c * np.sin(beta_i_c)  # inducer axial static tip mach
 T_1_c = T_t0/calc_TR(Mc1_c)  # inducer static temp, K
@@ -82,22 +97,7 @@ rho_1_c = rho_t0*(T_1_c/T_t0)**(1/(k-1))  # inducer static density, m3/kg
 A1_c = m/rho_1_c/cm1_c  # inducer flow area, m2
 D1_c = np.sqrt(4*A1_c/np.pi + D_hub_c**2)  # inducer diameter, m
 w1_c = Mw1_c*a_1_c
-# calc what the shaft speed must be, then use that to interpolate
-# all other data on to the regular grid
-interped_data = griddata(
-    np.c_[np.ravel(m), np.ravel(u1_c/(D1_c/2)*30/np.pi)],
-    np.c_[np.ravel(Mw1_c), np.ravel(D1_c), np.ravel(w1_c)],
-    (m,N), method="linear",rescale=True
-    )
-Mw1_c = interped_data[...,0]
-D1_c = interped_data[...,1]
-w1_c = interped_data[...,2]
-Mc1_c = Mw1_c*np.cos(beta_i_c)
-T_1_c = T_t0/calc_TR(Mc1_c); h_1_c = cp*T_1_c
-p_1_c = p_t0*(T_1_c/T_t0)**(k/(k-1))
-rho_1_c = rho_t0*(T_1_c/T_t0)**(1/(k-1))
-cm1_c = np.sqrt(k*R*T_1_c)*Mc1_c
-A1_c = m/rho_1_c/cm1_c
+
 # outlet conditions
 w2_c = w1_c*DH_c  # impeller outlet relative velocity, m/s
 cm2_c = np.sqrt(w2_c**2 - u2_c**2*(lambda_c-1)**2)
@@ -235,5 +235,5 @@ plot_preferred((D_ot-D_it)/2, 1/100, r"$b_{t}=1\mathrm{cm}$")
 # # ax.plot_surface(m, u1_c/(D1_c/2)*30/np.pi, Mw1_c)
 # plt.xlabel("m")
 # plt.ylabel("N")
-plt.savefig(f"Images/N_m_plot.png")
-# plt.show()
+# plt.savefig(f"Images/N_m_plot.png")
+plt.show()
