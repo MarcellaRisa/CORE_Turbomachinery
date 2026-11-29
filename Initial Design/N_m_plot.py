@@ -2,6 +2,7 @@ import numpy as np
 from scipy.interpolate import griddata
 from scipy.optimize import brentq
 import matplotlib.pyplot as plt
+from pathlib import Path
 plt.style.use('./paper_stylesheet.mplstyle')
 
 # CONSTANTS
@@ -178,7 +179,7 @@ plt.grid()
 plt.xlabel(r"$\dot{m}$, kg/s")
 plt.ylabel(r"$N$, RPM")
 plt.gca().set_facecolor("palegreen")
-plt.title(rf"PR={PR}, $\beta_{{i,c}}={-beta_i_c*180/np.pi:.0f}^\circ$")
+plt.title(rf"PR={PR}")
 
 def plot_limit(val, limit, is_max, text):
     if is_max:
@@ -235,5 +236,6 @@ plot_preferred((D_ot-D_it)/2, 1/100, r"$b_{t}=1\mathrm{cm}$")
 # # ax.plot_surface(m, u1_c/(D1_c/2)*30/np.pi, Mw1_c)
 # plt.xlabel("m")
 # plt.ylabel("N")
-# plt.savefig(f"Images/N_m_plot.png")
-plt.show()
+file_path = Path(__file__).resolve().parent
+plt.savefig(file_path/"Images"/"N_m_plot.png")
+# plt.show()
